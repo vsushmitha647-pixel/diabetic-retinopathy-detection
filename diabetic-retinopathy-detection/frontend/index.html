@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Retinopathy Screening</title>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --border: #e5e7eb;
+
+      --low: #16a34a;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #dc2626;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* HEADER */
+    header {
+      background: #2563eb;
+      color: white;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    /* LAYOUT */
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media(max-width:768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* CARD */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    /* INPUT */
+    input,
+    select {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    /* BUTTON */
+    button {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    /* IMAGE */
+    img {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    /* BADGE */
+    .badge {
+      padding: 6px 14px;
+      border-radius: 20px;
+      color: white;
+      display: inline-block;
+      margin-top: 10px;
+    }
+
+    .low {
+      background: var(--low);
+    }
+
+    .medium {
+      background: var(--medium);
+      color: black;
+    }
+
+    .high {
+      background: var(--high);
+    }
+
+    .critical {
+      background: var(--critical);
+    }
+
+    /* PROGRESS */
+    .progress {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+    }
+
+    /* LOADER */
+    .loader {
+      display: none;
+      text-align: center;
+      margin-top: 10px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>AI Retinopathy Screening System</h1>
+    <p>Upload retina image and get instant results</p>
+  </header>
+
+  <main>
+    <div class="grid">
+
+      <!-- LEFT -->
+      <div class="card">
+        <h2>Upload Image</h2>
+
+        <input type="file" id="fileInput" accept="image/*">
+
+        <h3>Advanced Settings</h3>
+
+        <select>
+          <option>ResNet</option>
+          <option>EfficientNet</option>
+        </select>
+
+        <select>
+          <option>Threshold 50%</option>
+          <option>Threshold 70%</option>
+          <option>Threshold 90%</option>
+        </select>
+
+        <button onclick="analyze()">Analyze</button>
+
+        <div id="loader" class="loader">Analyzing...</div>
+
+        <div id="preview"></div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <h2>Results</h2>
+
+        <p><b>Stage:</b> <span id="stage">—</span></p>
+
+        <p><b>Confidence:</b> <span id="confidence">—</span></p>
+
+        <div class="progress">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <span id="riskBadge" class="badge">—</span>
+
+        <hr>
+
+        <p id="explanation"></p>
+        <p id="recommendation"></p>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    function getRiskClass(stage) {
+      stage = stage.toLowerCase();
+
+      if (stage.includes("no")) return "low";
+      if (stage.includes("mild")) return "medium";
+      if (stage.includes("moderate")) return "high";
+      return "critical";
+    }
+
+    async function analyze() {
+
+      const file = document.getElementById("fileInput").files[0];
+
+      if (!file) {
+        alert("Please upload an image");
+        return;
+      }
+
+      // preview
+      document.getElementById("preview").innerHTML =
+        `<img src="${URL.createObjectURL(file)}">`;
+
+      document.getElementById("loader").style.display = "block";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        document.getElementById("stage").textContent = data.diagnosis;
+        document.getElementById("confidence").textContent = data.confidence + "%";
+        document.getElementById("explanation").textContent = data.diagnosis;
+        document.getElementById("recommendation").textContent = data.recommendation;
+
+        document.getElementById("progressBar").style.width =
+          data.confidence + "%";
+
+        const badge = document.getElementById("riskBadge");
+        badge.textContent = data.diagnosis;
+        badge.className = "badge " + getRiskClass(data.diagnosis);
+
+      } catch (e) {
+        alert("Backend not running");
+      }
+
+      document.getElementById("loader").style.display = "none";
+    }
+  </script>
+
+</body>
+
+</html>

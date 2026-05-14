@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Models (VERY IMPORTANT)
+*.pth
+
+# Mac
+.DS_Store
+
+# Data (optional if large)
+data/
